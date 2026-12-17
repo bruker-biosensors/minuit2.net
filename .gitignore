@@ -12,11 +12,13 @@ root/
 # nuget packages
 [Pp]ackages
 
-# merge left overs
+# merge leftovers
 *.orig
+
+# user-specific settings
 *.user
 
-# Log files
+# log files
 *.log
 
 # IDE files
