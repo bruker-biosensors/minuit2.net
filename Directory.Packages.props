@@ -14,7 +14,7 @@
     <PackageVersion Include="NUnit" Version="5.0.0" />
     <PackageVersion Include="NUnit.Analyzers" Version="4.16.0" />
     <PackageVersion Include="NUnit3TestAdapter" Version="6.4.0" />
-    <PackageVersion Include="Verify.NUnit" Version="31.13.2" />
+    <PackageVersion Include="Verify.NUnit" Version="33.9.4" />
 
     <!-- Transitive pins: patched versions of vulnerable packages pulled in by AutoFixture/NSubstitute -->
     <PackageVersion Include="Castle.Core" Version="5.2.1" />
