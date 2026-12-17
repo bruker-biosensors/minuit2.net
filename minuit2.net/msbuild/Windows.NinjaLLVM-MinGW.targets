@@ -1,21 +1,21 @@
 ﻿<Project>
-    <PropertyGroup>
-        <NativeAssemblyExtension>.dll</NativeAssemblyExtension>
+  <PropertyGroup>
+    <NativeAssemblyExtension>.dll</NativeAssemblyExtension>
 
-        <ClangTarget Condition="'$(RID)' == 'win-x64'">x86_64-w64-mingw32</ClangTarget>
-        <ClangTarget Condition="'$(RID)' == 'win-x86'">i686-w64-mingw32</ClangTarget>
-        <ClangTarget Condition="'$(RID)' == 'win-arm64'">aarch64-w64-mingw32</ClangTarget>
+    <ClangTarget Condition="'$(RID)' == 'win-x64'">x86_64-w64-mingw32</ClangTarget>
+    <ClangTarget Condition="'$(RID)' == 'win-x86'">i686-w64-mingw32</ClangTarget>
+    <ClangTarget Condition="'$(RID)' == 'win-arm64'">aarch64-w64-mingw32</ClangTarget>
 
-        <CCompilerFlags>-DCMAKE_C_COMPILER=clang -DCMAKE_C_FLAGS="--target=$(ClangTarget)"</CCompilerFlags>
-        <CXXCompilerFlags>-DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_FLAGS="--target=$(ClangTarget)"</CXXCompilerFlags>
+    <CCompilerFlags>-DCMAKE_C_COMPILER=clang -DCMAKE_C_FLAGS="--target=$(ClangTarget)"</CCompilerFlags>
+    <CXXCompilerFlags>-DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_FLAGS="--target=$(ClangTarget)"</CXXCompilerFlags>
 
-        <CmakeToolchainFlags>-G Ninja $(CCompilerFlags) $(CXXCompilerFlags) -DCMAKE_BUILD_TYPE=Release</CmakeToolchainFlags>
-        <CmakeBinaryOutputDir>$(CmakeBinaryOutputBaseDir)</CmakeBinaryOutputDir>
-    </PropertyGroup>
+    <CmakeToolchainFlags>-G Ninja $(CCompilerFlags) $(CXXCompilerFlags) -DCMAKE_BUILD_TYPE=Release</CmakeToolchainFlags>
+    <CmakeBinaryOutputDir>$(CmakeBinaryOutputBaseDir)</CmakeBinaryOutputDir>
+  </PropertyGroup>
 
-    <Target Name="ValidateCmakeToolchainFlags"
-            BeforeTargets="ConfigureCmake">
-        <Error Condition="'$(ClangTarget)' == ''"
-               Text="The current RID '$(RID)' is not supported by the '$(Toolchain)' toolchain."/>
-    </Target>
+  <Target Name="ValidateCmakeToolchainFlags"
+          BeforeTargets="ConfigureCmake">
+    <Error Condition="'$(ClangTarget)' == ''"
+           Text="The current RID '$(RID)' is not supported by the '$(Toolchain)' toolchain."/>
+  </Target>
 </Project>
