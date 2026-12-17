@@ -16,9 +16,6 @@ root/
 *.orig
 *.user
 
-# Merge backups
-*.orig
-
 # Log files
 *.log
 
