@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Install GitVersion
         uses: gittools/actions/gitversion/setup@v4
+        with:
+          versionSpec: '6.x'
 
       - name: Checkout Repository
         uses: actions/checkout@v6
