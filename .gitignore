@@ -12,22 +12,22 @@ root/
 # nuget packages
 [Pp]ackages
 
-# merge left overs
+# merge leftovers
 *.orig
+
+# user-specific settings
 *.user
 
-# .editorconfig
-.vs/
-.idea/
-
-# Merge backups
-*.orig
-
-# Log files
+# log files
 *.log
 
-# vscode
+# IDE files
+.vs/
+.idea/
 .vscode
+
+# coding agent files
+.junie/
 
 # root license copy
 root-license/
