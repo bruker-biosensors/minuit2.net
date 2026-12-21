@@ -18,7 +18,7 @@ public static class Snapshot
     {
         var actualLines = actual.ToList();
         var verifiedLines = File.Exists(verifiedPath)
-            ? File.ReadAllText(verifiedPath).Split('\n').Select(line => line.TrimEnd('\r')).Where(line => line.Length > 0).ToList()
+            ? File.ReadAllLines(verifiedPath).Where(line => line.Length > 0).ToList()
             : [];
 
         if (actualLines.SequenceEqual(verifiedLines))
