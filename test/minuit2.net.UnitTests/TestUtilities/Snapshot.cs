@@ -13,10 +13,10 @@ public static class Snapshot
         var className = fixtureName.Split('.', '+').Last();
         var directory = Path.GetDirectoryName(sourceFile)!;
 
-        MatchesSnapshotFile(actual, Path.Combine(directory, $"{className}.{test.MethodName}.verified.txt"));
+        actual.ShouldMatchContentOf(Path.Combine(directory, $"{className}.{test.MethodName}.verified.txt"));
     }
 
-    private static void MatchesSnapshotFile(IEnumerable<string> actual, string verifiedPath)
+    private static void ShouldMatchContentOf(this IEnumerable<string> actual, string verifiedPath)
     {
         var actualLines = actual.ToList();
         var verifiedLines = File.Exists(verifiedPath)
