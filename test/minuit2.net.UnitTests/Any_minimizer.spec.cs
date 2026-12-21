@@ -70,7 +70,7 @@ public abstract class Any_minimizer(IMinimizer minimizer)
     }
 
     [Test, Explicit]
-    public Task fails_for_the_following_challenging_problems()
+    public void fails_for_the_following_challenging_problems()
     {
         var report = new List<string>();
         foreach (var testCase in ChallengingMinimizationProblems().OrderBy(x => x.TestName))
@@ -92,7 +92,7 @@ public abstract class Any_minimizer(IMinimizer minimizer)
             }
         }
 
-        return Verify(report);
+        Snapshot.ShouldMatch(report);
     }
 
     private static IEnumerable<TestCaseData> InvalidParameterConfigurationTestCases()
