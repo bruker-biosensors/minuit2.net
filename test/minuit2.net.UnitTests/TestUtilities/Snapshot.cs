@@ -8,12 +8,10 @@ public static class Snapshot
     public static void ShouldMatch(IEnumerable<string> actual, [CallerFilePath] string sourceFile = "")
     {
         var test = TestContext.CurrentContext.Test;
-        // ClassName reports the declaring (abstract base) class, whereas FullName contains the concrete fixture.
-        var fixtureName = test.FullName[..test.FullName.LastIndexOf("." + test.MethodName, StringComparison.Ordinal)];
-        var className = fixtureName.Split('.', '+').Last();
+        var testName = test.Namespace is { } ns ? test.FullName[(ns.Length + 1)..] : test.FullName;
         var directory = Path.GetDirectoryName(sourceFile)!;
 
-        actual.ShouldMatchContentOf(Path.Combine(directory, $"{className}.{test.MethodName}.verified.txt"));
+        actual.ShouldMatchContentOf(Path.Combine(directory, $"{testName}.verified.txt"));
     }
 
     private static void ShouldMatchContentOf(this IEnumerable<string> actual, string verifiedPath)
