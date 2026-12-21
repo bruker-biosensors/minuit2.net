@@ -73,7 +73,7 @@ public abstract class Any_minimizer(IMinimizer minimizer)
     public void fails_for_the_following_challenging_problems()
     {
         var report = new List<string>();
-        foreach (var testCase in ChallengingMinimizationProblems().OrderBy(x => x.TestName))
+        foreach (var testCase in ChallengingMinimizationProblems().OrderBy(x => x.TestName, StringComparer.Ordinal))
         {
             var problem = (IProblem)testCase.Arguments[0]!;
             var strategy = (Strategy)testCase.Arguments[1]!;
