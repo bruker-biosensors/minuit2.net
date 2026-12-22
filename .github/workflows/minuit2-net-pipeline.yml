@@ -75,8 +75,10 @@ jobs:
           merge-multiple: true
 
       - name: Publish NuGet
-        run: |
-          dotnet nuget push "./bin/*.nupkg" --api-key ${{ secrets.PUBLISH_PACKAGE_TOKEN }} --source "https://api.nuget.org/v3/index.json"
+        run: >
+          dotnet nuget push "./bin/*.nupkg"
+          --api-key ${{ secrets.PUBLISH_PACKAGE_TOKEN }}
+          --source "https://api.nuget.org/v3/index.json"
 
   release:
     name: Create GitHub Release
