@@ -17,18 +17,18 @@
     <PropertyGroup>
       <!-- The SDK derives FileVersion from Version only later, so derive it here if not provided directly -->
       <FileVersion Condition="'$(FileVersion)' == '' And '$(Version)' != ''">$(Version.Split('-')[0].Split('+')[0]).0</FileVersion>
-      <NativeFileVersion>$([MSBuild]::ValueOrDefault('$(FileVersion)', '1.0.0.0'))</NativeFileVersion>
-      <ProductVersionString>$([MSBuild]::ValueOrDefault('$(Version)', '$(NativeFileVersion)'))</ProductVersionString>
-      <Major>$([System.Version]::Parse($(NativeFileVersion)).Major)</Major>
-      <Minor>$([System.Version]::Parse($(NativeFileVersion)).Minor)</Minor>
-      <Patch>$([System.Math]::Max($([System.Version]::Parse($(NativeFileVersion)).Build), 0))</Patch>
-      <Build>$([System.Math]::Max($([System.Version]::Parse($(NativeFileVersion)).Revision), 0))</Build>
+      <VersionString>$([MSBuild]::ValueOrDefault('$(FileVersion)', '1.0.0.0'))</VersionString>
+      <ProductVersionString>$([MSBuild]::ValueOrDefault('$(Version)', '$(VersionString)'))</ProductVersionString>
+      <VersionMajor>$([System.Version]::Parse($(VersionString)).Major)</VersionMajor>
+      <VersionMinor>$([System.Version]::Parse($(VersionString)).Minor)</VersionMinor>
+      <VersionPatch>$([System.Math]::Max($([System.Version]::Parse($(VersionString)).Build), 0))</VersionPatch>
+      <VersionBuild>$([System.Math]::Max($([System.Version]::Parse($(VersionString)).Revision), 0))</VersionBuild>
       <VersionHeaderContent>
-#define VERSION_MAJOR $(Major)
-#define VERSION_MINOR $(Minor)
-#define VERSION_PATCH $(Patch)
-#define VERSION_BUILD $(Build)
-#define VERSION_STRING "$(NativeFileVersion)"
+#define VERSION_MAJOR $(VersionMajor)
+#define VERSION_MINOR $(VersionMinor)
+#define VERSION_PATCH $(VersionPatch)
+#define VERSION_BUILD $(VersionBuild)
+#define VERSION_STRING "$(VersionString)"
 #define PRODUCT_VERSION_STRING "$(ProductVersionString)"
 #define ORIGINAL_FILENAME "$(NativeAssemblyName)$(NativeAssemblyExtension)"
 #define PRODUCT_NAME "$(Product)"
