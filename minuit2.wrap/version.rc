@@ -18,7 +18,7 @@ BEGIN
             VALUE "FileVersion",      VERSION_STRING
             VALUE "OriginalFilename", ORIGINAL_FILENAME
             VALUE "ProductName",      PRODUCT_NAME
-            VALUE "ProductVersion",   VERSION_STRING
+            VALUE "ProductVersion",   PRODUCT_VERSION_STRING
         END
     END
     BLOCK "VarFileInfo"
