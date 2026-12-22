@@ -23,9 +23,6 @@ jobs:
     outputs:
       release-type: ${{ steps.release-type.outputs.value }}
       sem-ver: ${{ steps.version.outputs.SemVer }}
-      assembly-sem-ver: ${{ steps.version.outputs.AssemblySemVer }}
-      assembly-sem-file-ver: ${{ steps.version.outputs.AssemblySemFileVer }}
-      assembly-informational-version: ${{ steps.version.outputs.InformationalVersion }}
     steps:
       - name: Determine Release Type
         id: release-type
@@ -54,9 +51,6 @@ jobs:
       use-openmp: 'OFF'
       package-id: 'minuit2.net'
       sem-ver: ${{ needs.context.outputs.sem-ver }}
-      assembly-sem-ver: ${{ needs.context.outputs.assembly-sem-ver }}
-      assembly-sem-file-ver: ${{ needs.context.outputs.assembly-sem-file-ver }}
-      assembly-informational-version: ${{ needs.context.outputs.assembly-informational-version }}
 
   openmp-branch:
     name: OpenMP
@@ -66,9 +60,6 @@ jobs:
       use-openmp: 'ON'
       package-id: 'minuit2.net.openmp'
       sem-ver: ${{ needs.context.outputs.sem-ver }}
-      assembly-sem-ver: ${{ needs.context.outputs.assembly-sem-ver }}
-      assembly-sem-file-ver: ${{ needs.context.outputs.assembly-sem-file-ver }}
-      assembly-informational-version: ${{ needs.context.outputs.assembly-informational-version }}
 
   publish:
     name: Publish NuGet Packages
