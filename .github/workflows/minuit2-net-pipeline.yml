@@ -6,12 +6,31 @@ run-name: >
 
 on:
   push:
-    tags: [ "v*.*.*" ]
     branches: [ '**' ]
+  workflow_dispatch:
+    inputs:
+      as-release:
+        description: 'Release (checked) or pre-release (unchecked)'
+        required: false
+        type: boolean
+        default: true
 
 jobs:
+  context:
+    name: Determine Context
+    runs-on: ubuntu-latest
+    outputs:
+      release-type: ${{ steps.release-type.outputs.value }}
+    steps:
+      - name: Determine Release Type
+        id: release-type
+        env:
+          RELEASE_TYPE: ${{ github.event_name != 'workflow_dispatch' && 'none' || inputs.as-release && 'release' || 'prerelease' }}
+        run: echo "value=$RELEASE_TYPE" >> "$GITHUB_OUTPUT"
+
   determine-version:
     name: Determine Version
+    needs: [ context ]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -20,7 +39,6 @@ jobs:
       assembly-sem-ver: ${{ steps.determine-version.outputs.AssemblySemVer }}
       assembly-sem-file-ver: ${{ steps.determine-version.outputs.AssemblySemFileVer }}
       assembly-informational-version: ${{ steps.determine-version.outputs.InformationalVersion }}
-      pre-release-label: ${{ steps.determine-version.outputs.PreReleaseLabel }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
@@ -30,6 +48,10 @@ jobs:
       - name: Determine Version
         id: determine-version
         uses: crown0815/git-versioner@v1
+        with:
+          as-release: ${{ needs.context.outputs.release-type == 'release' }}
+          pre-release-tag: ${{ needs.context.outputs.release-type == 'prerelease' && 'beta' || '' }}
+          continuous-delivery: ${{ needs.context.outputs.release-type == 'prerelease' }}
 
   standard-branch:
     name: Standard
@@ -57,9 +79,9 @@ jobs:
 
   publish:
     name: Publish NuGet Packages
-    needs: [ standard-branch, openmp-branch ]
+    needs: [ context, standard-branch, openmp-branch ]
     runs-on: ubuntu-latest
-    if: github.ref_type == 'tag'
+    if: needs.context.outputs.release-type != 'none'
     steps:
       - name: Download NuGet
         uses: actions/download-artifact@v8
@@ -74,9 +96,9 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: [ publish, determine-version ]
+    needs: [ context, publish, determine-version ]
     runs-on: ubuntu-latest
-    if: github.ref_type == 'tag'
+    if: needs.context.outputs.release-type != 'none'
     permissions:
       packages: write
       contents: write
@@ -85,4 +107,6 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           name: "${{ needs.determine-version.outputs.sem-ver }}"
-          prerelease: ${{ needs.determine-version.outputs.pre-release-label != '' }}
+          tag_name: "v${{ needs.determine-version.outputs.sem-ver }}"
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ needs.context.outputs.release-type == 'prerelease' }}
