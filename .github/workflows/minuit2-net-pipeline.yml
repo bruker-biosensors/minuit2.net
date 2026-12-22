@@ -13,18 +13,15 @@ jobs:
   determine-version:
     name: Determine Version
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
-      sem-ver: ${{ steps.determine-version.outputs.GitVersion_SemVer }}
-      assembly-sem-ver: ${{ steps.determine-version.outputs.GitVersion_AssemblySemVer }}
-      assembly-sem-file-ver: ${{ steps.determine-version.outputs.GitVersion_AssemblySemFileVer }}
-      assembly-informational-version: ${{ steps.determine-version.outputs.GitVersion_InformationalVersion }}
+      sem-ver: ${{ steps.determine-version.outputs.SemVer }}
+      assembly-sem-ver: ${{ steps.determine-version.outputs.AssemblySemVer }}
+      assembly-sem-file-ver: ${{ steps.determine-version.outputs.AssemblySemFileVer }}
+      assembly-informational-version: ${{ steps.determine-version.outputs.InformationalVersion }}
       pre-release-label: ${{ steps.determine-version.outputs.PreReleaseLabel }}
     steps:
-      - name: Install GitVersion
-        uses: gittools/actions/gitversion/setup@v4
-        with:
-          versionSpec: '6.x'
-
       - name: Checkout Repository
         uses: actions/checkout@v6
         with:
@@ -32,9 +29,7 @@ jobs:
 
       - name: Determine Version
         id: determine-version
-        uses: gittools/actions/gitversion/execute@v4
-        with:
-          configFilePath: GitVersion.yml
+        uses: crown0815/git-versioner@v1
 
   standard-branch:
     name: Standard
