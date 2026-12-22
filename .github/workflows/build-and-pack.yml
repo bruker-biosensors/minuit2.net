@@ -12,15 +12,6 @@ on:
       sem-ver:
         required: true
         type: string
-      assembly-sem-ver:
-        required: true
-        type: string
-      assembly-sem-file-ver:
-        required: true
-        type: string
-      assembly-informational-version:
-        required: true
-        type: string
 
 jobs:
   build-native:
@@ -59,29 +50,35 @@ jobs:
 
       - name: Build
         shell: pwsh
-        run: |
-          dotnet build ./minuit2.net/minuit2.net.csproj `
-            --configuration Release `
-            --runtime ${{ matrix.rid }} `
-            --no-self-contained `
-            -p:UseOpenMP=${{ inputs.use-openmp }} `
-            -p:FileVersion=${{ inputs.assembly-sem-file-ver }}
+        run: >
+          dotnet build ./minuit2.net/minuit2.net.csproj
+          --configuration Release
+          --runtime ${{ matrix.rid }}
+          --no-self-contained
+          -p:UseOpenMP=${{ inputs.use-openmp }}
+          -p:Version=${{ inputs.sem-ver }}
 
       - name: Verify Native Library Version (Windows only)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $v = [version]"${{ inputs.assembly-sem-file-ver }}"
-          $expectedVersion = "{0}.{1}.{2}.{3}" -f $v.Major, $v.Minor, [Math]::Max($v.Build, 0), [Math]::Max($v.Revision, 0)
-
           $nativeDll = Get-ChildItem -Path "./minuit2.net/runtimes/${{ matrix.rid }}/native/*.dll" | Select-Object -First 1
-          $actualVersion = $nativeDll.VersionInfo.FileVersion
+
+          # The SDK derives FileVersion as Major.Minor.Patch.0 from Version (pre-release and build metadata are dropped)
+          $v = [version]("${{ inputs.sem-ver }}" -replace '[-+].*$', '')
+          $expectedFileVersion = "{0}.{1}.{2}.0" -f $v.Major, $v.Minor, $v.Build
+          $actualFileVersion = $nativeDll.VersionInfo.FileVersion
+
+          $expectedProductVersion = "${{ inputs.sem-ver }}"
+          $actualProductVersion = $nativeDll.VersionInfo.ProductVersion
 
           Write-Host "Verifying version for $($nativeDll.Name)"
-          Write-Host "Expected version: $expectedVersion"
-          Write-Host "Actual version:   $actualVersion"
+          Write-Host "Expected file version:    $expectedFileVersion"
+          Write-Host "Actual file version:      $actualFileVersion"
+          Write-Host "Expected product version: $expectedProductVersion"
+          Write-Host "Actual product version:   $actualProductVersion"
 
-          if ($actualVersion -ne $expectedVersion) {
+          if ($actualFileVersion -ne $expectedFileVersion -or $actualProductVersion -ne $expectedProductVersion) {
               Write-Error "Native library version mismatch detected!"
               exit 1
           }
@@ -96,11 +93,11 @@ jobs:
       - name: Test
         if: matrix.rid != 'win-x86'
         shell: pwsh
-        run: |
-          dotnet test ./test/minuit2.net.UnitTests/minuit2.net.UnitTests.csproj `
-            --configuration Release `
-            --runtime ${{ matrix.rid }} `
-            -p:UseOpenMP=${{ inputs.use-openmp }}
+        run: >
+          dotnet test ./test/minuit2.net.UnitTests/minuit2.net.UnitTests.csproj
+          --configuration Release
+          --runtime ${{ matrix.rid }}
+          -p:UseOpenMP=${{ inputs.use-openmp }}
 
   build-managed:
     name: Build .NET Assembly
@@ -117,15 +114,12 @@ jobs:
 
       - name: Build
         shell: pwsh
-        run: |
-          dotnet build ./minuit2.net/minuit2.net.csproj `
-            --configuration Release `
-            --no-self-contained `
-            -p:UseOpenMP=${{ inputs.use-openmp }} `
-            -p:Version=${{ inputs.sem-ver }} `
-            -p:FileVersion=${{ inputs.assembly-sem-file-ver }} `
-            -p:AssemblyVersion=${{ inputs.assembly-sem-ver }} `
-            -p:AssemblyInformationalVersion=${{ inputs.assembly-informational-version }}
+        run: >
+          dotnet build ./minuit2.net/minuit2.net.csproj
+          --configuration Release
+          --no-self-contained
+          -p:UseOpenMP=${{ inputs.use-openmp }}
+          -p:Version=${{ inputs.sem-ver }}
 
       - name: Upload ROOT License
         uses: actions/upload-artifact@v7
@@ -189,19 +183,16 @@ jobs:
 
       - name: Create NuGet
         shell: pwsh
-        run: |
-          dotnet pack ./minuit2.net/minuit2.net.csproj `
-            --configuration Release `
-            --no-build `
-            --nologo `
-            --output ./bin `
-            --warnaserror `
-            -p:UseOpenMP=${{ inputs.use-openmp }} `
-            -p:Version=${{ inputs.sem-ver }} `
-            -p:FileVersion=${{ inputs.assembly-sem-file-ver }} `
-            -p:AssemblyVersion=${{ inputs.assembly-sem-ver }} `
-            -p:AssemblyInformationalVersion=${{ inputs.assembly-informational-version }} `
-            -p:PackageId=${{ inputs.package-id }}
+        run: >
+          dotnet pack ./minuit2.net/minuit2.net.csproj
+          --configuration Release
+          --no-build
+          --nologo
+          --output ./bin
+          --warnaserror
+          -p:UseOpenMP=${{ inputs.use-openmp }}
+          -p:Version=${{ inputs.sem-ver }}
+          -p:PackageId=${{ inputs.package-id }}
 
       - name: Install dotnet-validate
         run: dotnet tool install --global dotnet-validate --version 0.0.1-preview.537

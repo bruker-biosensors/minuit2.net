@@ -1,29 +1,34 @@
 name: Minuit2.NET CI/CD Pipeline
 run-name: >
   ${{ github.event_name }} ·
-  ${{ github.head_ref || github.ref_name }} ·
   ${{ github.event.head_commit && github.event.head_commit.message || github.sha }}
 
 on:
   push:
-    tags: [ "v*.*.*" ]
     branches: [ '**' ]
+  workflow_dispatch:
+    inputs:
+      as-release:
+        description: 'Release (checked) or pre-release (unchecked)'
+        required: false
+        type: boolean
+        default: true
 
 jobs:
-  determine-version:
-    name: Determine Version
+  context:
+    name: Determine Context
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
-      sem-ver: ${{ steps.determine-version.outputs.GitVersion_SemVer }}
-      assembly-sem-ver: ${{ steps.determine-version.outputs.GitVersion_AssemblySemVer }}
-      assembly-sem-file-ver: ${{ steps.determine-version.outputs.GitVersion_AssemblySemFileVer }}
-      assembly-informational-version: ${{ steps.determine-version.outputs.GitVersion_InformationalVersion }}
-      pre-release-label: ${{ steps.determine-version.outputs.PreReleaseLabel }}
+      release-type: ${{ steps.release-type.outputs.value }}
+      sem-ver: ${{ steps.version.outputs.SemVer }}
     steps:
-      - name: Install GitVersion
-        uses: gittools/actions/gitversion/setup@v4
-        with:
-          versionSpec: '6.x'
+      - name: Determine Release Type
+        id: release-type
+        env:
+          RELEASE_TYPE: ${{ github.event_name != 'workflow_dispatch' && 'none' || inputs.as-release && 'release' || 'prerelease' }}
+        run: echo "value=$RELEASE_TYPE" >> "$GITHUB_OUTPUT"
 
       - name: Checkout Repository
         uses: actions/checkout@v6
@@ -31,40 +36,39 @@ jobs:
           fetch-depth: 0
 
       - name: Determine Version
-        id: determine-version
-        uses: gittools/actions/gitversion/execute@v4
+        id: version
+        uses: crown0815/git-versioner@v1
         with:
-          configFilePath: GitVersion.yml
+          as-release: ${{ steps.release-type.outputs.value == 'release' }}
+          pre-release-tag: ${{ steps.release-type.outputs.value == 'prerelease' && 'beta' || '' }}
+          continuous-delivery: ${{ steps.release-type.outputs.value == 'prerelease' }}
 
   standard-branch:
     name: Standard
     uses: ./.github/workflows/build-and-pack.yml
-    needs: [ determine-version ]
+    needs: [ context ]
     with:
       use-openmp: 'OFF'
       package-id: 'minuit2.net'
-      sem-ver: ${{ needs.determine-version.outputs.sem-ver }}
-      assembly-sem-ver: ${{ needs.determine-version.outputs.assembly-sem-ver }}
-      assembly-sem-file-ver: ${{ needs.determine-version.outputs.assembly-sem-file-ver }}
-      assembly-informational-version: ${{ needs.determine-version.outputs.assembly-informational-version }}
+      sem-ver: ${{ needs.context.outputs.sem-ver }}
 
   openmp-branch:
     name: OpenMP
     uses: ./.github/workflows/build-and-pack.yml
-    needs: [ determine-version ]
+    needs: [ context ]
     with:
       use-openmp: 'ON'
       package-id: 'minuit2.net.openmp'
-      sem-ver: ${{ needs.determine-version.outputs.sem-ver }}
-      assembly-sem-ver: ${{ needs.determine-version.outputs.assembly-sem-ver }}
-      assembly-sem-file-ver: ${{ needs.determine-version.outputs.assembly-sem-file-ver }}
-      assembly-informational-version: ${{ needs.determine-version.outputs.assembly-informational-version }}
+      sem-ver: ${{ needs.context.outputs.sem-ver }}
 
   publish:
     name: Publish NuGet Packages
-    needs: [ standard-branch, openmp-branch ]
+    needs: [ context, standard-branch, openmp-branch ]
     runs-on: ubuntu-latest
-    if: github.ref_type == 'tag'
+    if: needs.context.outputs.release-type != 'none'
+    permissions:
+      id-token: write # required for OIDC token exchange with nuget.org
+      contents: read
     steps:
       - name: Download NuGet
         uses: actions/download-artifact@v8
@@ -73,15 +77,23 @@ jobs:
           path: ./bin/
           merge-multiple: true
 
+      - name: NuGet Login (OIDC Trusted Publishing)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
       - name: Publish NuGet
-        run: |
-          dotnet nuget push "./bin/*.nupkg" --api-key ${{ secrets.PUBLISH_PACKAGE_TOKEN }} --source "https://api.nuget.org/v3/index.json"
+        run: >
+          dotnet nuget push "./bin/*.nupkg"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source "https://api.nuget.org/v3/index.json"
 
   release:
     name: Create GitHub Release
-    needs: [ publish, determine-version ]
+    needs: [ context, publish ]
     runs-on: ubuntu-latest
-    if: github.ref_type == 'tag'
+    if: needs.context.outputs.release-type != 'none'
     permissions:
       packages: write
       contents: write
@@ -89,5 +101,7 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v3
         with:
-          name: "${{ needs.determine-version.outputs.sem-ver }}"
-          prerelease: ${{ needs.determine-version.outputs.pre-release-label != '' }}
+          name: "${{ needs.context.outputs.sem-ver }}"
+          tag_name: "v${{ needs.context.outputs.sem-ver }}"
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ needs.context.outputs.release-type == 'prerelease' }}
