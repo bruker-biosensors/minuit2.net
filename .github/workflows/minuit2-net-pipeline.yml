@@ -18,8 +18,14 @@ jobs:
   context:
     name: Determine Context
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       release-type: ${{ steps.release-type.outputs.value }}
+      sem-ver: ${{ steps.version.outputs.SemVer }}
+      assembly-sem-ver: ${{ steps.version.outputs.AssemblySemVer }}
+      assembly-sem-file-ver: ${{ steps.version.outputs.AssemblySemFileVer }}
+      assembly-informational-version: ${{ steps.version.outputs.InformationalVersion }}
     steps:
       - name: Determine Release Type
         id: release-type
@@ -27,54 +33,42 @@ jobs:
           RELEASE_TYPE: ${{ github.event_name != 'workflow_dispatch' && 'none' || inputs.as-release && 'release' || 'prerelease' }}
         run: echo "value=$RELEASE_TYPE" >> "$GITHUB_OUTPUT"
 
-  determine-version:
-    name: Determine Version
-    needs: [ context ]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      sem-ver: ${{ steps.determine-version.outputs.SemVer }}
-      assembly-sem-ver: ${{ steps.determine-version.outputs.AssemblySemVer }}
-      assembly-sem-file-ver: ${{ steps.determine-version.outputs.AssemblySemFileVer }}
-      assembly-informational-version: ${{ steps.determine-version.outputs.InformationalVersion }}
-    steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
       - name: Determine Version
-        id: determine-version
+        id: version
         uses: crown0815/git-versioner@v1
         with:
-          as-release: ${{ needs.context.outputs.release-type == 'release' }}
-          pre-release-tag: ${{ needs.context.outputs.release-type == 'prerelease' && 'beta' || '' }}
-          continuous-delivery: ${{ needs.context.outputs.release-type == 'prerelease' }}
+          as-release: ${{ steps.release-type.outputs.value == 'release' }}
+          pre-release-tag: ${{ steps.release-type.outputs.value == 'prerelease' && 'beta' || '' }}
+          continuous-delivery: ${{ steps.release-type.outputs.value == 'prerelease' }}
 
   standard-branch:
     name: Standard
     uses: ./.github/workflows/build-and-pack.yml
-    needs: [ determine-version ]
+    needs: [ context ]
     with:
       use-openmp: 'OFF'
       package-id: 'minuit2.net'
-      sem-ver: ${{ needs.determine-version.outputs.sem-ver }}
-      assembly-sem-ver: ${{ needs.determine-version.outputs.assembly-sem-ver }}
-      assembly-sem-file-ver: ${{ needs.determine-version.outputs.assembly-sem-file-ver }}
-      assembly-informational-version: ${{ needs.determine-version.outputs.assembly-informational-version }}
+      sem-ver: ${{ needs.context.outputs.sem-ver }}
+      assembly-sem-ver: ${{ needs.context.outputs.assembly-sem-ver }}
+      assembly-sem-file-ver: ${{ needs.context.outputs.assembly-sem-file-ver }}
+      assembly-informational-version: ${{ needs.context.outputs.assembly-informational-version }}
 
   openmp-branch:
     name: OpenMP
     uses: ./.github/workflows/build-and-pack.yml
-    needs: [ determine-version ]
+    needs: [ context ]
     with:
       use-openmp: 'ON'
       package-id: 'minuit2.net.openmp'
-      sem-ver: ${{ needs.determine-version.outputs.sem-ver }}
-      assembly-sem-ver: ${{ needs.determine-version.outputs.assembly-sem-ver }}
-      assembly-sem-file-ver: ${{ needs.determine-version.outputs.assembly-sem-file-ver }}
-      assembly-informational-version: ${{ needs.determine-version.outputs.assembly-informational-version }}
+      sem-ver: ${{ needs.context.outputs.sem-ver }}
+      assembly-sem-ver: ${{ needs.context.outputs.assembly-sem-ver }}
+      assembly-sem-file-ver: ${{ needs.context.outputs.assembly-sem-file-ver }}
+      assembly-informational-version: ${{ needs.context.outputs.assembly-informational-version }}
 
   publish:
     name: Publish NuGet Packages
@@ -95,7 +89,7 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: [ context, publish, determine-version ]
+    needs: [ context, publish ]
     runs-on: ubuntu-latest
     if: needs.context.outputs.release-type != 'none'
     permissions:
@@ -105,7 +99,7 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v3
         with:
-          name: "${{ needs.determine-version.outputs.sem-ver }}"
-          tag_name: "v${{ needs.determine-version.outputs.sem-ver }}"
+          name: "${{ needs.context.outputs.sem-ver }}"
+          tag_name: "v${{ needs.context.outputs.sem-ver }}"
           target_commitish: ${{ github.sha }}
           prerelease: ${{ needs.context.outputs.release-type == 'prerelease' }}
