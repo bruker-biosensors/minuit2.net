@@ -1,7 +1,6 @@
 name: Minuit2.NET CI/CD Pipeline
 run-name: >
   ${{ github.event_name }} ·
-  ${{ github.head_ref || github.ref_name }} ·
   ${{ github.event.head_commit && github.event.head_commit.message || github.sha }}
 
 on:
