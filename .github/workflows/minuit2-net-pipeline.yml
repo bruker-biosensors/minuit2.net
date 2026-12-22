@@ -66,6 +66,9 @@ jobs:
     needs: [ context, standard-branch, openmp-branch ]
     runs-on: ubuntu-latest
     if: needs.context.outputs.release-type != 'none'
+    permissions:
+      id-token: write # required for OIDC token exchange with nuget.org
+      contents: read
     steps:
       - name: Download NuGet
         uses: actions/download-artifact@v8
@@ -74,10 +77,16 @@ jobs:
           path: ./bin/
           merge-multiple: true
 
+      - name: NuGet Login (OIDC Trusted Publishing)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
       - name: Publish NuGet
         run: >
           dotnet nuget push "./bin/*.nupkg"
-          --api-key ${{ secrets.PUBLISH_PACKAGE_TOKEN }}
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
           --source "https://api.nuget.org/v3/index.json"
 
   release:
